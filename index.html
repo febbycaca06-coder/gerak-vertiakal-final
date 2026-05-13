@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab Gerak Vertikal Final</title>
+<style>
+body{font-family:Arial;background:#eef5ff;margin:0}
+.wrap{max-width:1400px;margin:auto;padding:18px}
+.card{background:#fff;padding:18px;border-radius:18px;box-shadow:0 3px 10px rgba(0,0,0,.12);margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hidden{display:none}
+button,input,select,textarea{padding:8px 10px;border-radius:8px;border:1px solid #ccc}
+button{background:#2d7ef7;color:white;font-weight:bold;cursor:pointer;border:none}
+.sim{
+height:360px; /* lebih pendek agar mudah diamati */
+background:linear-gradient(#dff1ff,#fff);
+border-radius:18px;
+position:relative;
+overflow:hidden;
+border:2px solid #d8d8d8
+}
+.ground{
+position:absolute;bottom:0;width:100%;
+height:70px;background:#78c878
+}
+.ball{
+position:absolute;
+width:42px;height:42px;
+border-radius:50%;
+background:#ebff62;
+left:50%;
+transform:translateX(-50%);
+bottom:70px;
+box-shadow: inset -5px -5px 0 rgba(0,0,0,.15);
+}
+textarea.answer{width:100%;min-height:110px;resize:vertical}
+.question-box{
+padding:10px;background:#f5f8ff;border-radius:12px;margin-bottom:12px
+}
+.student-item{
+background:#eef4ff;padding:10px;border-radius:10px;margin:6px 0;cursor:pointer
+}
+.class-title{
+background:#2d7ef7;color:white;padding:10px;border-radius:10px;margin-top:10px
+}
+.modal{
+position:fixed;inset:0;background:rgba(0,0,0,.5);
+display:none;align-items:center;justify-content:center
+}
+.modal-content{
+background:#fff;padding:20px;border-radius:16px;
+max-width:700px;width:92%
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="card" id="loginPage">
+<h1>🔐 Login</h1>
+<div class="row">
+<select id="role">
+<option value="siswa">Siswa</option>
+<option value="guru">Guru</option>
+</select>
+
+<div id="studentLogin">
+<input id="nama" placeholder="Nama">
+<select id="kelas">
+<option>E.1</option><option>E.2</option><option>E.3</option>
+<option>E.4</option><option>E.5</option><option>E.6</option>
+<option>E.7</option><option>E.8</option><option>E.9</option>
+<option>E.10</option>
+</select>
+</div>
+
+<div id="teacherLogin" class="hidden">
+<input type="password" id="guruPass" placeholder="Password Guru">
+</div>
+
+<button onclick="login()">Masuk</button>
+</div>
+</div>
+
+<div id="studentPage" class="hidden">
+<div class="card">
+<h2>🧪 Eksperimen Gerak Vertikal</h2>
+<b id="identity"></b>
+
+<div class="row">
+<label>Tinggi: <span id="tv">5</span> m</label>
+<input type="range" min="1" max="20" value="5" id="height">
+
+<label>Kecepatan Awal: <span id="sv">10</span> m/s</label>
+<input type="range" min="1" max="30" value="10" id="speed">
+
+<button onclick="runSim('jatuh')">Jatuhkan Bola</button>
+<button onclick="runSim('bawah')">Lempar ke Bawah</button>
+<button onclick="runSim('atas')">Lempar ke Atas</button>
+<button onclick="toggleSlow()">Slow Motion</button>
+<button onclick="resetBall()">Reset</button>
+<button onclick="clearTable()">Hapus Tabel</button>
+<button onclick="saveWork()">💾 Simpan</button>
+<button onclick="logout()">Keluar</button>
+</div>
+</div>
+
+<div class="card">
+<div class="sim">
+<div class="ball" id="ball"></div>
+<div class="ground"></div>
+</div>
+</div>
+
+
+<div class="card" id="gradeCard" style="display:none">
+<h3>📊 Nilai dari Guru</h3>
+<p><b>Nilai:</b> <span id="studentGrade">-</span></p>
+<p><b>Catatan:</b></p>
+<div id="studentFeedback" style="background:#f5f8ff;padding:10px;border-radius:10px">Belum ada catatan</div>
+</div>
+
+<div class="card">
+<h3>Hasil Percobaan</h3>
+<table border="1" width="100%" cellspacing="0" cellpadding="8">
+<thead>
+<tr><th>Gerak</th><th>Tinggi</th><th>Kecepatan Awal</th><th>Waktu</th></tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>Pertanyaan Diskusi</h3>
+<div id="questionArea"></div>
+</div>
+</div>
+
+<div id="teacherPage" class="hidden">
+<div class="card">
+<h2>👨‍🏫 Dashboard Guru</h2>
+<button onclick="logout()">Keluar</button>
+
+<h3>Kelola Pertanyaan</h3>
+<div id="manageQuestions"></div>
+<button onclick="addQuestion()">+ Tambah Pertanyaan</button>
+<button onclick="saveQuestions()">Simpan Pertanyaan</button>
+
+<h3>Data Siswa</h3>
+<div id="studentList"></div>
+</div>
+</div>
+
+<div class="modal" id="modal">
+<div class="modal-content">
+<h2 id="modalTitle"></h2>
+<div id="modalBody"></div>
+<h3>Penilaian Guru</h3>
+<label>Nilai (0–100)</label>
+<input type="number" id="gradeInput" min="0" max="100">
+<label>Catatan Guru</label>
+<textarea id="feedbackInput" style="width:100%;min-height:80px"></textarea>
+<div class="row">
+<button onclick="saveGrade()">💾 Simpan Nilai</button>
+<button onclick="modal.style.display='none'">Tutup</button>
+</div>
+</div>
+</div>
+
+<script>
+const g=9.8;
+let slow=1, anim, currentStudent=null;
+const teacherPassword='admin123';
+
+let questions=JSON.parse(localStorage.getItem('questions'))||[
+"Apa perbedaan gerak jatuh bebas dan lempar ke bawah?",
+"Mengapa waktu geraknya berbeda?",
+"Apa pengaruh kecepatan awal?"
+];
+
+function renderQuestions(){
+questionArea.innerHTML='';
+questions.forEach((q,i)=>{
+questionArea.innerHTML+=`
+<div class="question-box">
+<p>${i+1}. ${q}</p>
+<textarea class="answer"></textarea>
+</div>`;
+});
+}
+
+function renderManageQuestions(){
+manageQuestions.innerHTML='';
+questions.forEach((q,i)=>{
+manageQuestions.innerHTML+=`
+<div class="row">
+<input value="${q}" id="q${i}" style="flex:1">
+<button onclick="removeQuestion(${i})">Hapus</button>
+</div>`;
+});
+}
+
+renderQuestions();
+
+role.onchange=()=>{
+studentLogin.classList.toggle('hidden',role.value!=='siswa');
+teacherLogin.classList.toggle('hidden',role.value!=='guru');
+};
+
+height.oninput=()=>tv.innerText=height.value;
+speed.oninput=()=>sv.innerText=speed.value;
+
+function login(){
+if(role.value==='siswa'){
+if(!nama.value.trim()) return alert('Isi nama');
+currentStudent={nama:nama.value,kelas:kelas.value};
+loginPage.classList.add('hidden');
+studentPage.classList.remove('hidden');
+identity.innerText=currentStudent.nama+' - '+currentStudent.kelas; loadStudentGrade();
+}else{
+if(guruPass.value!==teacherPassword) return alert('Password salah');
+loginPage.classList.add('hidden');
+teacherPage.classList.remove('hidden');
+renderManageQuestions();
+loadStudents();
+}
+}
+
+function logout(){location.reload()}
+function toggleSlow(){slow=(slow===1)?0.35:1}
+function resetBall(){
+cancelAnimationFrame(anim);
+ball.style.bottom='70px';
+}
+
+function runSim(type){
+cancelAnimationFrame(anim);
+resetBall();
+
+const h=+height.value;
+const v0=+speed.value;
+let total=0,label='';
+
+if(type==='jatuh'){
+total=Math.sqrt((2*h)/g);
+label='Jatuh Bebas';
+}
+if(type==='bawah'){
+total=(-v0+Math.sqrt(v0*v0+2*g*h))/g;
+label='Lempar ke Bawah';
+}
+if(type==='atas'){
+total=(2*v0)/g;
+label='Lempar ke Atas';
+}
+
+const area=240;
+let maxHeight=(type==='atas')?(v0*v0/(2*g)):h;
+let pxPerMeter=Math.max(10, area/(maxHeight+1));
+
+let start=null;
+
+function frame(ts){
+if(!start) start=ts;
+let t=((ts-start)/1000)*slow;
+if(t>total)t=total;
+
+let y=0;
+
+// natural physics
+if(type==='jatuh'){
+// mulai diam, makin cepat
+y=h-(0.5*g*t*t);
+}
+else if(type==='bawah'){
+// sudah punya v awal -> langsung cepat
+y=h-(v0*t + 0.5*g*t*t);
+}
+else{
+y=(v0*t)-(0.5*g*t*t);
+}
+
+if(y<0)y=0;
+
+ball.style.bottom=(70+y*pxPerMeter)+'px';
+
+if(t<total){
+anim=requestAnimationFrame(frame);
+}else{
+tableBody.innerHTML+=`
+<tr>
+<td>${label}</td>
+<td>${h} m</td>
+<td>${type==='jatuh'?0:v0} m/s</td>
+<td>${total.toFixed(2)} s</td>
+</tr>`;
+}
+}
+requestAnimationFrame(frame);
+}
+
+function clearTable(){tableBody.innerHTML=''}
+
+function saveWork(){
+let answers=[...document.querySelectorAll('.answer')].map(x=>x.value);
+
+if(answers.some(a=>!a.trim()))
+return alert('Jawab semua pertanyaan');
+
+let rows=[...tableBody.querySelectorAll('tr')]
+.map(r=>r.innerText);
+
+let data=JSON.parse(localStorage.getItem('studentWorks')||'[]');
+let existing=data.findIndex(x=>x.nama===currentStudent.nama && x.kelas===currentStudent.kelas);
+let obj={
+nama:currentStudent.nama,
+kelas:currentStudent.kelas,
+hasil:rows,
+jawaban:answers,
+nilai: existing>=0 ? data[existing].nilai || '' : '',
+catatan: existing>=0 ? data[existing].catatan || '' : ''
+};
+if(existing>=0){data[existing]=obj;} else {data.push(obj);}
+localStorage.setItem('studentWorks',JSON.stringify(data));
+alert('Tugas berhasil dikirim');
+}
+
+function addQuestion(){
+questions.push("Pertanyaan baru");
+renderManageQuestions();
+}
+
+function removeQuestion(i){
+questions.splice(i,1);
+renderManageQuestions();
+}
+
+function saveQuestions(){
+questions=[...manageQuestions.querySelectorAll('input')].map(x=>x.value);
+localStorage.setItem('questions',JSON.stringify(questions));
+renderQuestions();
+alert('Pertanyaan diperbarui');
+}
+
+function loadStudents(){
+let data=JSON.parse(localStorage.getItem('studentWorks')||'[]');
+let grouped={};
+
+data.forEach((s,i)=>{
+if(!grouped[s.kelas]) grouped[s.kelas]=[];
+grouped[s.kelas].push({...s,index:i});
+});
+
+studentList.innerHTML='';
+
+Object.keys(grouped).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
+.forEach(k=>{
+studentList.innerHTML+=`<div class="class-title">${k}</div>`;
+grouped[k].forEach(s=>{
+studentList.innerHTML+=`
+<div class="student-item" onclick="showStudent(${s.index})">
+${s.nama}
+</div>`;
+});
+});
+}
+
+function showStudent(i){
+let s=JSON.parse(localStorage.getItem('studentWorks'))[i];
+
+modalTitle.innerText=s.nama+' - '+s.kelas;
+modalBody.innerHTML=`
+<h3>Hasil Percobaan</h3>
+<ul>${s.hasil.map(x=>`<li>${x}</li>`).join('')}</ul>
+
+<h3>Jawaban</h3>
+<ol>${s.jawaban.map(x=>`<li>${x}</li>`).join('')}</ol>
+`;
+gradeInput.value=s.nilai||''; feedbackInput.value=s.catatan||''; window.selectedStudentIndex=i; modal.style.display='flex';
+}
+
+function saveGrade(){
+let data=JSON.parse(localStorage.getItem('studentWorks')||'[]');
+if(window.selectedStudentIndex===undefined) return;
+data[window.selectedStudentIndex].nilai=gradeInput.value;
+data[window.selectedStudentIndex].catatan=feedbackInput.value;
+localStorage.setItem('studentWorks',JSON.stringify(data));
+alert('Nilai berhasil disimpan');
+loadStudents();
+}
+
+function loadStudentGrade(){
+let data=JSON.parse(localStorage.getItem('studentWorks')||'[]');
+let s=data.find(x=>x.nama===currentStudent.nama && x.kelas===currentStudent.kelas);
+if(s && (s.nilai || s.catatan)){
+document.getElementById('gradeCard').style.display='block';
+document.getElementById('studentGrade').innerText=s.nilai || '-';
+document.getElementById('studentFeedback').innerText=s.catatan || 'Tidak ada catatan';
+}
+}
+
+</script>
+</body>
+</html>
